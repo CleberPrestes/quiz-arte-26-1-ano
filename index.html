@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passa ou Repassa + Sorteador de Micos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1a103c 0%, #3a0ca3 45%, #7209b7 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 25px;
+      transition: background 0.5s ease;
+    }
+
+    body.modo-mico {
+      background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 35%, #ff9a00 70%, #8e2de2 100%);
+      background-size: 200% 200%;
+      animation: fundoAnimado 10s ease infinite;
+    }
+
+    @keyframes fundoAnimado {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      max-width: 1250px;
+      width: 100%;
+    }
+
+    /* Cabeçalho */
+    .cabecalho {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      flex-wrap: wrap;
+      gap: 15px;
+      background-color: rgba(0, 0, 0, 0.35);
+      padding: 14px 26px;
+      border-radius: 50px;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+    }
+
+    #status-topo {
+      color: #ffea00;
+    }
+
+    .placar {
+      display: flex;
+      gap: 16px;
+    }
+
+    .placar-acertos { color: #00e676; }
+    .placar-erros { color: #ff5252; }
+
+    /* Telas */
+    .oculto {
+      display: none !important;
+    }
+
+    /* Tela de Perguntas */
+    .card-pergunta {
+      background-color: #161229;
+      padding: 45px 50px;
+      border-radius: 26px;
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55);
+      margin-bottom: 25px;
+    }
+
+    #pergunta {
+      font-size: 2.9rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 32px;
+      color: #ffffff;
+    }
+
+    .alternativas {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .opcao {
+      background-color: #241e42;
+      padding: 20px 28px;
+      border-radius: 16px;
+      font-size: 2.2rem;
+      line-height: 1.25;
+      border: 3px solid #3c336b;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .opcao:hover:not(.bloqueada) {
+      border-color: #ffea00;
+      background-color: #302857;
+      transform: translateX(4px);
+    }
+
+    .opcao.bloqueada {
+      cursor: default;
+    }
+
+    .opcao.correta {
+      background-color: #1b5e20;
+      border-color: #00e676;
+      color: #ffffff;
+      font-weight: bold;
+      transform: scale(1.015);
+      box-shadow: 0 0 25px rgba(0, 230, 118, 0.45);
+    }
+
+    .opcao.errada {
+      background-color: #7f0000;
+      border-color: #ff5252;
+      color: #ffffff;
+      font-weight: bold;
+      opacity: 0.85;
+    }
+
+    #feedback {
+      margin-top: 26px;
+      font-size: 2.2rem;
+      font-weight: 800;
+      text-align: center;
+      min-height: 2.8rem;
+    }
+
+    .feedback-acerto { color: #00e676; }
+    .feedback-erro { color: #ff5252; }
+
+    /* Tela de Micos */
+    #tela-mico {
+      text-align: center;
+    }
+
+    #numero-mico {
+      display: inline-block;
+      background-color: #6a00f4;
+      color: #ffea00;
+      font-size: 2.2rem;
+      font-weight: 900;
+      padding: 10px 35px;
+      border-radius: 50px;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      box-shadow: 0 6px 0 #3b0088, 0 10px 20px rgba(0, 0, 0, 0.3);
+      border: 3px solid #ffea00;
+    }
+
+    .card-mico {
+      min-height: 310px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background-color: #ffffff;
+      color: #1f1147;
+      padding: 45px 50px;
+      border-radius: 28px;
+      border: 6px solid #ffea00;
+      box-shadow: 0 14px 0 #d9a400, 0 20px 40px rgba(0, 0, 0, 0.35);
+      margin-bottom: 30px;
+      transition: transform 0.2s ease;
+    }
+
+    #icone-mico {
+      font-size: 5.5rem;
+      line-height: 1;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18));
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #texto-mico {
+      font-size: 3.5rem;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .animar-card {
+      transform: scale(1.03);
+    }
+
+    .animar-card #icone-mico {
+      transform: scale(1.2) rotate(-6deg);
+    }
+
+    /* Botões e Controles */
+    .controles {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      padding: 18px 36px;
+      font-size: 1.45rem;
+      font-weight: 900;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(3px);
+    }
+
+    .btn-questao {
+      background-color: #ffea00;
+      color: #1a103c;
+      box-shadow: 0 6px 0 #b8a800;
+    }
+
+    .btn-revelar {
+      background-color: #4cc9f0;
+      color: #0b132b;
+      box-shadow: 0 6px 0 #2684a3;
+    }
+
+    .btn-ir-mico {
+      background: linear-gradient(180deg, #ff416c 0%, #ff4b2b 100%);
+      color: #ffffff;
+      border: 3px solid #ffea00;
+      box-shadow: 0 6px 0 #a3162b;
+      animation: pulsar 1.4s infinite;
+    }
+
+    .btn-sortear-mico {
+      background: linear-gradient(180deg, #00e676 0%, #00c853 100%);
+      color: #092c17;
+      border: 4px solid #ffffff;
+      box-shadow: 0 7px 0 #008e3a;
+    }
+
+    @keyframes pulsar {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .instrucao {
+      text-align: center;
+      margin-top: 20px;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    kbd {
+      background-color: rgba(0, 0, 0, 0.45);
+      padding: 4px 10px;
+      border-radius: 7px;
+      color: #ffea00;
+      border: 1px solid #ffea00;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cabeçalho fixo -->
+    <div class="cabecalho">
+      <span id="status-topo">Passa ou Repassa • Arte e Música</span>
+      <div class="placar">
+        <span class="placar-acertos" id="acertos">Acertos: 0</span>
+        <span>|</span>
+        <span class="placar-erros" id="erros">Erros: 0</span>
+      </div>
+      <span id="contador">Questões: 21 / 21</span>
+    </div>
+
+    <!-- ETAPA 1: PERGUNTA -->
+    <div id="tela-pergunta">
+      <div class="card-pergunta">
+        <div id="pergunta">Pressione ESPAÇO para iniciar a primeira pergunta!</div>
+        <div class="alternativas" id="lista-alternativas"></div>
+        <div id="feedback"></div>
+      </div>
+
+      <div class="controles">
+        <button class="btn-questao" onclick="sortearPergunta()">Próxima Pergunta (Espaço)</button>
+        <button class="btn-revelar" onclick="mostrarResposta()">Revelar Resposta (R)</button>
+        <button class="btn-ir-mico oculto" id="btn-ir-mico" onclick="abrirTelaMico()">🎲 Sortear Mico (Enter)</button>
+      </div>
+    </div>
+
+    <!-- ETAPA 2: MICO -->
+    <div id="tela-mico" class="oculto">
+      <div id="numero-mico">Hora do Mico!</div>
+      <div class="card-mico" id="card-mico">
+        <div id="icone-mico">🎭</div>
+        <div id="texto-mico">Sorteando desafio...</div>
+      </div>
+
+      <div class="controles">
+        <button class="btn-sortear-mico" onclick="sortearMico()">🎲 Outro Mico (Enter)</button>
+        <button class="btn-questao" onclick="sortearPergunta()">➡️ Próxima Pergunta (Espaço)</button>
+      </div>
+    </div>
+
+    <p class="instrucao" id="barra-atalhos">
+      Atalhos: <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> responder |
+      <kbd>Enter</kbd> sortear mico |
+      <kbd>Espaço</kbd> próxima pergunta |
+      <kbd>R</kbd> revelar
+    </p>
+  </div>
+
+  <script>
+    const questoes = [
+      { n: 1, p: "Qual marco define o encerramento do período pré-histórico?", opcoes: ["A) O início da agricultura (10.000 a.C.).", "B) O surgimento da escrita (4.000 a.C.).", "C) A criação dos primeiros trílitos.", "D) O abandono do nomadismo."], correta: 1 },
+      { n: 2, p: "Por que a expressão \"Período da Pedra Lascada\" associa-se ao Paleolítico?", opcoes: ["A) \"Paleo\" significa \"novo\" e \"lítico\" indica polimento.", "B) \"Paleo\" significa \"velho\" e \"lítico\" vem de \"lito\" (pedra).", "C) \"Paleo\" designa grandes monumentos megalíticos.", "D) \"Paleo\" indica o domínio da escrita em pedra."], correta: 1 },
+      { n: 3, p: "Como era o modo de vida e a subsistência dos seres humanos no Paleolítico?", opcoes: ["A) Tinham moradia fixa e praticavam agricultura.", "B) Eram nômades e viviam da caça e da coleta.", "C) Abandonaram as pinturas rupestres.", "D) Fabricavam utensílios agrícolas polidos."], correta: 1 },
+      { n: 4, p: "Qual função provável estudos atribuem à escultura Vênus de Willendorf?", opcoes: ["A) Provavelmente tinha cunho ritualístico e espiritual.", "B) Servia como mapa de rotas comerciais.", "C) Retrata cenas do cotidiano agrícola.", "D) Proibia a caça de determinados animais."], correta: 0 },
+      { n: 5, p: "Qual mudança marca a transição do Paleolítico para o Neolítico?", opcoes: ["A) A troca da pedra polida pela pedra lascada.", "B) O retorno ao nomadismo.", "C) A revolução agrícola e a fixação de moradia.", "D) O fim das manifestações religiosas."], correta: 2 },
+      { n: 6, p: "O que ocorreu com a linguagem artística no período Neolítico?", opcoes: ["A) O naturalismo substituiu o estilo geométrico.", "B) A observação deu lugar à abstração e à geometria.", "C) Passou a retratar apenas a caça individual.", "D) Foram abandonadas as cenas do cotidiano coletivo."], correta: 1 },
+      { n: 7, p: "O que caracteriza a arquitetura megalítica surgida no Neolítico?", opcoes: ["A) Significa \"arquitetura de pedras grandes\" e surgiu com a moradia fixa.", "B) Consistia em uma única pedra apoiada no chão.", "C) Servia exclusivamente para armazenar grãos.", "D) Surgiu no Paleolítico como abrigo de nômades."], correta: 0 },
+      { n: 8, p: "Por que a civilização egípcia se fixou às margens do Rio Nilo?", opcoes: ["A) Praticar agricultura e sobreviver.", "B) Afastar-se das áreas férteis.", "C) Fugir de povos vizinhos.", "D) Extrair pedras para mastabas."], correta: 0 },
+      { n: 9, p: "Qual era o principal papel das esculturas gigantes, templos e pinturas no Egito Antigo?", opcoes: ["A) Decorar casas de trabalhadores.", "B) Reforçar religiosidade, poder e ordem social.", "C) Registrar apenas trocas comerciais.", "D) Substituir os rituais religiosos."], correta: 1 },
+      { n: 10, p: "Como funciona a Lei da frontalidade na pintura egípcia?", opcoes: ["A) Corpo desenhado totalmente de costas.", "B) Rosto de frente e tronco de perfil.", "C) Rosto, braços e pés de perfil; tronco de frente.", "D) Corpo inteiro em perspectiva realista."], correta: 2 },
+      { n: 11, p: "O que significa \"antropozoomorfismo\"?", opcoes: ["A) Apenas animais sagrados.", "B) Mistura de formas humanas e animais.", "C) Construções em blocos retangulares.", "D) Pintura em sequência narrativa."], correta: 1 },
+      { n: 12, p: "Qual era a função das mastabas e das pirâmides?", opcoes: ["A) Observatórios astronômicos.", "B) Armazéns agrícolas.", "C) Túmulos para nobres e faraós.", "D) Abrigos militares."], correta: 2 },
+      { n: 13, p: "Na mitologia egípcia, qual era a função das esfinges?", opcoes: ["A) Julgar as almas mortas.", "B) Controlar as cheias do Nilo.", "C) Proteger locais e devorar invasores.", "D) Representar fertilidade e magia."], correta: 2 },
+      { n: 14, p: "O que diferencia a imagem de Hórus da de seu avô, Rá?", opcoes: ["A) Cabeça de chacal.", "B) Pele verde com cajado.", "C) Turbante na cabeça, em vez de sol.", "D) Forma totalmente humana."], correta: 2 },
+      { n: 15, p: "Como são chamadas as pequenas apresentações que compõem um espetáculo circense?", opcoes: ["A) Aparelhos.", "B) Números.", "C) Proezas.", "D) Caricaturas."], correta: 1 },
+      { n: 16, p: "Qual é o nome dado aos equipamentos utilizados em muitas modalidades acrobáticas, como o trapézio e a cama elástica?", opcoes: ["A) Aparelhos.", "B) Números.", "C) Figurinos.", "D) Vibrações."], correta: 0 },
+      { n: 17, p: "Como se caracteriza o corpo do palhaço em contraposição ao do trapezista?", opcoes: ["A) Ágil, preciso e sem risco.", "B) Disforme, exagerado e grotesco.", "C) Estático, silencioso e simétrico.", "D) Mecânico, leve e acrobático."], correta: 1 },
+      { n: 18, p: "O que origina o som propagado pela atmosfera até os ouvidos?", opcoes: ["A) Luz refletida.", "B) Pressão atmosférica constante.", "C) Vibração de um corpo.", "D) Calor irradiado."], correta: 2 },
+      { n: 19, p: "A que se refere a altura de um som?", opcoes: ["A) Ao volume sonoro.", "B) À frequência (grave ou agudo).", "C) Ao formato da onda.", "D) À distância da fonte."], correta: 1 },
+      { n: 20, p: "Qual é a faixa de frequência audível pelo ouvido humano?", opcoes: ["A) Entre 2 Hz e 200 Hz.", "B) Entre 20 Hz e 20.000 Hz.", "C) Acima de 20.000 Hz.", "D) Abaixo de 20 Hz."], correta: 1 },
+      { n: 21, p: "O que permite diferenciar um violino e um piano tocando a mesma nota com mesma intensidade?", opcoes: ["A) A altura.", "B) A amplitude.", "C) O timbre.", "D) A duração."], correta: 2 }
+    ];
+
+    const micos = [
+      { n: 1, icone: "💃", texto: "Escolher alguem e dançar uma valsa por 10 segundos" },
+      { n: 2, icone: "🐔", texto: "Imitar uma galinha por 10 segundos." },
+      { n: 3, icone: "💘", texto: "Fazer uma declaração de amor para um objeto" },
+      { n: 4, icone: "🤗", texto: "Dar um abraço em todas as pessoas do time rival" },
+      { n: 5, icone: "👃", texto: "Cantar uma musica antiga com o nariz tampado" },
+      { n: 6, icone: "🧸", texto: "Cantar uma musica infantil" },
+      { n: 7, icone: "💪", texto: "Fazer 10 flexões de braço" },
+      { n: 8, icone: "🐶", texto: "Imitar um cachorro por 10 segundos." },
+      { n: 9, icone: "🕺", texto: "Dançar uma musica por 10 segundos." },
+      { n: 10, icone: "🐱", texto: "Imitar um gato por 10 segundos" },
+      { n: 11, icone: "👽", texto: "Fazer um discurso em uma lingua inventada por 10 segundos." },
+      { n: 12, icone: "🔍", texto: "Fingir que perdeu algo importante e esta procurando desesperademente." },
+      { n: 13, icone: "🌟", texto: "Imitar alguem famoso" },
+      { n: 14, icone: "📸", texto: "Fazer uma pose engraçada para fotos por 10 segundos." },
+      { n: 15, icone: "👠", texto: "Fazer um desfile" },
+      { n: 16, icone: "🐦", texto: "Imitar um passarinho por 10 segundos." },
+      { n: 17, icone: "👩‍🏫", texto: "Imitar um professor dando uma bronca na turma." },
+      { n: 18, icone: "🦟", texto: "Imitar alguém tentando matar um mosquito por 10 segundos" },
+      { n: 19, icone: "👶", texto: "Imitar um bebê chorando" },
+      { n: 20, icone: "⚽", texto: "Fazer uma comemoração de gol como um jogador de futebol." },
+      { n: 21, icone: "🪩", texto: "Escolher alguém e fazer uma disputa de dança por 15 segundos." },
+      { n: 22, icone: "🦁", texto: "Imitar um leão rugindo." },
+      { n: 23, icone: "🌪️", texto: "Rodar como um pião por 10 segundos" },
+      { n: 24, icone: "🦀", texto: "Andar como um caranguejo pela sala" },
+      { n: 25, icone: "🅿️", texto: "Falar uma frase que todas as palavras começem com P" },
+      { n: 26, icone: "😘", texto: "Mandar um beijo para turma." },
+      { n: 27, icone: "🎂", texto: "Fingir que está soprando uma vela de aniversário que não apaga por 10 segundos" },
+      { n: 28, icone: "📢", texto: "Gritar o nome da pessoa que acha mais bonita da escola" }
+    ];
+
+    let questoesDisponiveis = [...questoes];
+    let micosDisponiveis = [...micos];
+    let questaoAtual = null;
+    let concluida = false;
+    let tentativasErradas = new Set();
+    let totalAcertos = 0;
+    let totalErros = 0;
+    let telaAtual = "pergunta"; // "pergunta" ou "mico"
+    const letras = ["A", "B", "C", "D"];
+
+    function tocarSom(tipo) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      const agora = ctx.currentTime;
+
+      if (tipo === "acerto") {
+        const notas = [523.25, 659.25];
+        notas.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const ganho = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, agora + i * 0.12);
+          ganho.gain.setValueAtTime(0.22, agora + i * 0.12);
+          ganho.gain.exponentialRampToValueAtTime(0.001, agora + i * 0.12 + 0.18);
+          osc.connect(ganho);
+          ganho.connect(ctx.destination);
+          osc.start(agora + i * 0.12);
+          osc.stop(agora + i * 0.12 + 0.18);
+        });
+      } else if (tipo === "erro") {
+        const osc = ctx.createOscillator();
+        const ganho = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(160, agora);
+        osc.frequency.linearRampToValueAtTime(110, agora + 0.25);
+        ganho.gain.setValueAtTime(0.18, agora);
+        ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.25);
+        osc.connect(ganho);
+        ganho.connect(ctx.destination);
+        osc.start(agora);
+        osc.stop(agora + 0.25);
+      } else if (tipo === "mico") {
+        const notas = [392.00, 523.25, 659.25, 783.99];
+        notas.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const ganho = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, agora + i * 0.07);
+          ganho.gain.setValueAtTime(0.2, agora + i * 0.07);
+          ganho.gain.exponentialRampToValueAtTime(0.001, agora + i * 0.07 + 0.14);
+          osc.connect(ganho);
+          ganho.connect(ctx.destination);
+          osc.start(agora + i * 0.07);
+          osc.stop(agora + i * 0.07 + 0.14);
+        });
+      }
+    }
+
+    function mostrarTela(modo) {
+      telaAtual = modo;
+      if (modo === "pergunta") {
+        document.body.classList.remove("modo-mico");
+        document.getElementById("tela-pergunta").classList.remove("oculto");
+        document.getElementById("tela-mico").classList.add("oculto");
+      } else {
+        document.body.classList.add("modo-mico");
+        document.getElementById("tela-pergunta").classList.add("oculto");
+        document.getElementById("tela-mico").classList.remove("oculto");
+      }
+    }
+
+    function sortearPergunta() {
+      mostrarTela("pergunta");
+
+      const feedback = document.getElementById("feedback");
+      feedback.textContent = "";
+      feedback.className = "";
+      document.getElementById("btn-ir-mico").classList.add("oculto");
+
+      if (questoesDisponiveis.length === 0) {
+        document.getElementById("status-topo").textContent = "Fim de Jogo!";
+        document.getElementById("pergunta").textContent = `Todas as ${questoes.length} perguntas foram concluídas! Placar final: ${totalAcertos} acerto(s) e ${totalErros} erro(s). Aperte F5 para reiniciar.`;
+        document.getElementById("lista-alternativas").innerHTML = "";
+        questaoAtual = null;
+        return;
+      }
+
+      const indice = Math.floor(Math.random() * questoesDisponiveis.length);
+      questaoAtual = questoesDisponiveis.splice(indice, 1)[0];
+      concluida = false;
+      tentativasErradas.clear();
+
+      document.getElementById("status-topo").textContent = `Etapa 1 • Questão #${questaoAtual.n}`;
+      document.getElementById("contador").textContent = `Questões: ${questoesDisponiveis.length} / ${questoes.length}`;
+      document.getElementById("pergunta").textContent = questaoAtual.p;
+
+      const lista = document.getElementById("lista-alternativas");
+      lista.innerHTML = "";
+
+      questaoAtual.opcoes.forEach((texto, i) => {
+        const div = document.createElement("div");
+        div.className = "opcao";
+        div.textContent = texto;
+        div.dataset.index = i;
+        div.onclick = () => verificarResposta(i);
+        lista.appendChild(div);
+      });
+    }
+
+    function verificarResposta(indiceEscolhido) {
+      if (telaAtual !== "pergunta" || !questaoAtual || concluida) return;
+      if (tentativasErradas.has(indiceEscolhido)) return;
+
+      const opcoes = document.querySelectorAll(".opcao");
+      const feedback = document.getElementById("feedback");
+
+      if (indiceEscolhido === questaoAtual.correta) {
+        concluida = true;
+        totalAcertos++;
+        document.getElementById("acertos").textContent = `Acertos: ${totalAcertos}`;
+        tocarSom("acerto");
+
+        opcoes.forEach((opcao) => {
+          const idx = parseInt(opcao.dataset.index);
+          opcao.classList.add("bloqueada");
+          if (idx === questaoAtual.correta) {
+            opcao.classList.add("correta");
+          }
+        });
+
+        feedback.textContent = `✅ Resposta ${letras[indiceEscolhido]} — Acertou! Agora pressione ENTER para o mico!`;
+        feedback.className = "feedback-acerto";
+        document.getElementById("btn-ir-mico").classList.remove("oculto");
+      } else {
+        tentativasErradas.add(indiceEscolhido);
+        totalErros++;
+        document.getElementById("erros").textContent = `Erros: ${totalErros}`;
+        tocarSom("erro");
+
+        opcoes.forEach((opcao) => {
+          const idx = parseInt(opcao.dataset.index);
+          if (idx === indiceEscolhido) {
+            opcao.classList.add("errada", "bloqueada");
+          }
+        });
+
+        feedback.textContent = `❌ Resposta ${letras[indiceEscolhido]} — Errou! Tente novamente.`;
+        feedback.className = "feedback-erro";
+      }
+    }
+
+    function mostrarResposta() {
+      if (telaAtual !== "pergunta" || !questaoAtual || concluida) return;
+      concluida = true;
+
+      const opcoes = document.querySelectorAll(".opcao");
+      opcoes.forEach((opcao) => {
+        opcao.classList.add("bloqueada");
+        if (parseInt(opcao.dataset.index) === questaoAtual.correta) {
+          opcao.classList.add("correta");
+        }
+      });
+
+      const feedback = document.getElementById("feedback");
+      feedback.textContent = `ℹ️ Resposta revelada: letra ${letras[questaoAtual.correta]}. Pressione ENTER para o mico!`;
+      feedback.className = "";
+      document.getElementById("btn-ir-mico").classList.remove("oculto");
+    }
+
+    function abrirTelaMico() {
+      mostrarTela("mico");
+      sortearMico();
+    }
+
+    function sortearMico() {
+      if (micosDisponiveis.length === 0) {
+        micosDisponiveis = [...micos];
+      }
+
+      const indice = Math.floor(Math.random() * micosDisponiveis.length);
+      const item = micosDisponiveis.splice(indice, 1)[0];
+
+      document.getElementById("status-topo").textContent = "Etapa 2 • Hora do Mico!";
+      document.getElementById("numero-mico").textContent = `Mico #${item.n}`;
+      document.getElementById("icone-mico").textContent = item.icone;
+      document.getElementById("texto-mico").textContent = item.texto;
+
+      const cardMico = document.getElementById("card-mico");
+      cardMico.classList.add("animar-card");
+      setTimeout(() => cardMico.classList.remove("animar-card"), 220);
+
+      tocarSom("mico");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const tecla = e.key.toLowerCase();
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        sortearPergunta();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (telaAtual === "pergunta" && (concluida || !questaoAtual)) {
+          abrirTelaMico();
+        } else if (telaAtual === "mico") {
+          sortearMico();
+        }
+      } else if (tecla === "r" && telaAtual === "pergunta") {
+        mostrarResposta();
+      } else if (["a", "b", "c", "d"].includes(tecla) && telaAtual === "pergunta") {
+        const mapa = { a: 0, b: 1, c: 2, d: 3 };
+        verificarResposta(mapa[tecla]);
+      }
+    });
+  </script>
+</body>
+</html>
